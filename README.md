@@ -32,7 +32,7 @@ python -m open_meteo.load
 Env: `DATALAKE_BUCKET`, `DP_LOADER_HOST`, `DP_LOADER_PASSWORD`; optional `DP_LOADER_PORT` (5432), `DP_LOADER_USER` (dp_loader),
 `DP_LOADER_DBNAME` (bakery), `DP_LOADER_SSLMODE` (require).
 
-Lineage: the extract invoker and the loader send OpenLineage events to Marmot (API → S3 → `raw`), linked to the Dagu run that started them, when `MARMOT_URL` and `MARMOT_ADMIN_PASSWORD` are set. A failure to send never fails the job.
+Lineage: the extract invoker and the loader send OpenLineage events to Marmot (API → S3 → `raw`), linked to the Dagu run that started them, when `MARMOT_URL` and `MARMOT_API_KEY` (a Marmot service account key with the `assets:manage` permission) are set. A failure to send never fails the job.
 
 ### Invoke
 
