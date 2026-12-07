@@ -19,7 +19,7 @@ def env(monkeypatch):
     monkeypatch.setenv("DATALAKE_BUCKET", "lake")
     monkeypatch.setenv("DP_LOADER_HOST", "db.internal")
     monkeypatch.setenv("DAG_NAME", "weather_ingest")
-    monkeypatch.setenv("DAG_RUN_ID", "019a6a1e-1111-7000-8000-000000000001")
+    monkeypatch.setenv("DAG_RUN_ID", "035AUhU7KM7htioIrHWcvf")  # a real Dagu run id: not a UUID
     return monkeypatch
 
 
@@ -48,6 +48,7 @@ def test_reports_start_and_complete_with_the_dag_run_as_parent(env):
     assert (event.job.namespace, event.job.name) == ("prod", "open_meteo.load")
     assert [(d.namespace, d.name) for d in event.outputs] == [("postgres://db.internal:5432", "bakery.raw.open_meteo_hourly_weather")]
     assert event.run.facets["parent"].job.name == "weather_ingest"
+    assert event.run.facets["parent"].run.runId == lineage.dag_run_uuid("035AUhU7KM7htioIrHWcvf")
     assert client.events[0].run.runId == event.run.runId
 
 
