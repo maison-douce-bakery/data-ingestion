@@ -78,18 +78,20 @@ def _parent_facet() -> dict:
         run=parent_run.Run(runId=dag_run_uuid(run_id)), job=parent_run.Job(namespace=namespace(), name=dag))}
 
 
-def _start(job_name, describe):
+def _start(job_name, tool, describe):
     """Return a function that sends one event of this run, or None when lineage is off or cannot be set up."""
     try:
         client = _client()
         if client is None:
             return None
         from openlineage.client.event_v2 import InputDataset, Job, OutputDataset, Run, RunEvent, RunState
-        from openlineage.client.facet_v2 import error_message_run
+        from openlineage.client.facet_v2 import error_message_run, job_type_job
         from openlineage.client.uuid import generate_new_uuid
 
         inputs, outputs = describe()
-        job = Job(namespace=namespace(), name=job_name)
+        # The integration is the tool that does the work; Marmot shows its name and logo.
+        job = Job(namespace=namespace(), name=job_name, facets={
+            "jobType": job_type_job.JobTypeJobFacet(processingType="BATCH", integration=tool, jobType="JOB")})
         run_id = str(generate_new_uuid())
         try:
             facets = _parent_facet()
@@ -122,12 +124,12 @@ def _start(job_name, describe):
 
 
 @contextmanager
-def lineage_run(job_name, describe):
+def lineage_run(job_name, tool, describe):
     """Report START, then COMPLETE or FAIL, around the work in the block.
 
     describe() returns (inputs, outputs), each a list of datasets.
     """
-    send = _start(job_name, describe)
+    send = _start(job_name, tool, describe)
     if send:
         send("START")
     try:
