@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import urllib.request
+import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
@@ -62,6 +63,11 @@ def _client():
     }})
 
 
+def dag_run_uuid(run_id: str) -> str:
+    """OpenLineage run ids are UUIDs and Dagu's are not: derive one, the same way the dbt_build DAG does."""
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"dagu:{run_id}"))
+
+
 def _parent_facet() -> dict:
     dag, run_id = os.environ.get("DAG_NAME"), os.environ.get("DAG_RUN_ID")
     if not (dag and run_id):
@@ -69,7 +75,7 @@ def _parent_facet() -> dict:
     from openlineage.client.facet_v2 import parent_run
 
     return {"parent": parent_run.ParentRunFacet(
-        run=parent_run.Run(runId=run_id), job=parent_run.Job(namespace=namespace(), name=dag))}
+        run=parent_run.Run(runId=dag_run_uuid(run_id)), job=parent_run.Job(namespace=namespace(), name=dag))}
 
 
 def _start(job_name, describe):
