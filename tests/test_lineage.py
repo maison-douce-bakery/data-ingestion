@@ -40,7 +40,7 @@ def test_datasets_follow_the_names_dbt_uses(env):
 
 def test_reports_start_and_complete_with_the_dag_run_as_parent(env):
     client = use(env, FakeClient())
-    with lineage.lineage_run("open_meteo.load", load_datasets):
+    with lineage.lineage_run("open_meteo.load", "DLT", load_datasets):
         pass
 
     assert [e.eventType.value for e in client.events] == ["START", "COMPLETE"]
@@ -48,6 +48,7 @@ def test_reports_start_and_complete_with_the_dag_run_as_parent(env):
     assert (event.job.namespace, event.job.name) == ("prod", "open_meteo.load")
     assert [(d.namespace, d.name) for d in event.outputs] == [("postgres://db.internal:5432", "bakery.raw.open_meteo_hourly_weather")]
     assert event.run.facets["parent"].job.name == "weather_ingest"
+    assert event.job.facets["jobType"].integration == "DLT"
     assert event.run.facets["parent"].run.runId == lineage.dag_run_uuid("035AUhU7KM7htioIrHWcvf")
     assert client.events[0].run.runId == event.run.runId
 
@@ -56,7 +57,7 @@ def test_reports_start_and_complete_with_the_dag_run_as_parent(env):
 def test_reports_fail_and_keeps_the_error(env, error):
     client = use(env, FakeClient())
     with pytest.raises(type(error)):
-        with lineage.lineage_run("open_meteo.load", load_datasets):
+        with lineage.lineage_run("open_meteo.load", "DLT", load_datasets):
             raise error
 
     assert [e.eventType.value for e in client.events] == ["START", "FAIL"]
@@ -66,7 +67,7 @@ def test_reports_fail_and_keeps_the_error(env, error):
 def test_a_broken_marmot_never_breaks_the_job(env):
     use(env, FakeClient(fail=True))
     done = []
-    with lineage.lineage_run("open_meteo.load", load_datasets):
+    with lineage.lineage_run("open_meteo.load", "DLT", load_datasets):
         done.append(True)
     assert done == [True]
 
@@ -76,14 +77,14 @@ def test_a_failed_login_never_breaks_the_job(env):
         raise ConnectionError("refused")
 
     env.setattr(lineage, "_client", refused)
-    with lineage.lineage_run("open_meteo.load", load_datasets):
+    with lineage.lineage_run("open_meteo.load", "DLT", load_datasets):
         pass
 
 
 def test_off_without_marmot_settings(monkeypatch):
     monkeypatch.delenv("MARMOT_URL", raising=False)
     monkeypatch.delenv("MARMOT_ADMIN_PASSWORD", raising=False)
-    with lineage.lineage_run("open_meteo.load", lambda: pytest.fail("datasets must not be read")):
+    with lineage.lineage_run("open_meteo.load", "DLT", lambda: pytest.fail("datasets must not be read")):
         pass
 
 

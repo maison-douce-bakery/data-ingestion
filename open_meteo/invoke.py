@@ -71,7 +71,7 @@ def parse_args(argv=None) -> argparse.Namespace:
 def main(argv=None) -> None:
     args = parse_args(argv)
     # The Lambda does the extract; this job is the one that knows the DAG run, so it reports the lineage.
-    with lineage_run("open_meteo.extract", lambda: ([api_dataset()], [lake_dataset()])):
+    with lineage_run("open_meteo.extract", "LAMBDA", lambda: ([api_dataset()], [lake_dataset()])):
         payload = invoke(args.function, build_event(args))
     print(json.dumps(payload))
 

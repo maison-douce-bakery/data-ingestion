@@ -67,7 +67,7 @@ def run() -> dict:
         destination=destination,
         dataset_name=SCHEMA,
     )
-    with lineage_run("open_meteo.load", lambda: ([lake_dataset()], [table_dataset(SCHEMA, TABLE)])):
+    with lineage_run("open_meteo.load", "DLT", lambda: ([lake_dataset()], [table_dataset(SCHEMA, TABLE)])):
         info = pipeline.run(rows)
         info.raise_on_failed_jobs()
     loaded = pipeline.last_trace.last_normalize_info.row_counts.get(TABLE, 0)
