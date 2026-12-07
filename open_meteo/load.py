@@ -5,7 +5,7 @@ Usage: python -m open_meteo.load
 
 import json
 import os
-from typing import Iterator
+from collections.abc import Iterator
 from urllib.parse import quote
 
 import dlt

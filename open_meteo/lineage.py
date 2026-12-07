@@ -1,18 +1,16 @@
 """OpenLineage events for the ingestion jobs, sent to Marmot from the code that moves the data.
 
-Env: MARMOT_URL and MARMOT_ADMIN_PASSWORD (no events without them), OPENLINEAGE_NAMESPACE (prod), and DAG_NAME and
+Env: MARMOT_URL and MARMOT_API_KEY, a service account's key (no events without them), OPENLINEAGE_NAMESPACE (prod), and DAG_NAME and
 DAG_RUN_ID from Dagu, which link a job to the DAG run that started it.
 
 Lineage is observability: whatever goes wrong here is logged and the pipeline carries on.
 """
 
-import json
 import logging
 import os
-import urllib.request
 import uuid
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
 from .config import API_URL, DATASET, TABLE, bucket_url
@@ -20,7 +18,6 @@ from .config import API_URL, DATASET, TABLE, bucket_url
 log = logging.getLogger(__name__)
 
 PRODUCER = "https://github.com/maison-douce-bakery/data-ingestion"
-LOGIN_TIMEOUT_SECONDS = 10
 
 
 def namespace() -> str:
@@ -46,25 +43,18 @@ def table_dataset(schema: str, table: str) -> tuple[str, str]:
 
 
 def _client():
-    url, password = os.environ.get("MARMOT_URL"), os.environ.get("MARMOT_ADMIN_PASSWORD")
-    if not (url and password):
+    url, api_key = os.environ.get("MARMOT_URL"), os.environ.get("MARMOT_API_KEY")
+    if not (url and api_key):
         return None
     from openlineage.client import OpenLineageClient
 
-    request = urllib.request.Request(
-        f"{url.rstrip('/')}/api/v1/users/login",
-        data=json.dumps({"username": "admin", "password": password}).encode(),
-        headers={"Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(request, timeout=LOGIN_TIMEOUT_SECONDS) as response:
-        token = json.load(response)["access_token"]
     return OpenLineageClient(config={"transport": {
-        "type": "http", "url": url, "timeout": 5, "auth": {"type": "api_key", "apiKey": token},
+        "type": "http", "url": url, "timeout": 5, "auth": {"type": "api_key", "apiKey": api_key},
     }})
 
 
 def dag_run_uuid(run_id: str) -> str:
-    """OpenLineage run ids are UUIDs and Dagu's are not: derive one, the same way the dbt_build DAG does."""
+    """OpenLineage run ids are UUIDs and Dagu's are not: derive one, the same way data-orchestration does."""
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"dagu:{run_id}"))
 
 
@@ -84,7 +74,14 @@ def _start(job_name, tool, describe):
         client = _client()
         if client is None:
             return None
-        from openlineage.client.event_v2 import InputDataset, Job, OutputDataset, Run, RunEvent, RunState
+        from openlineage.client.event_v2 import (
+            InputDataset,
+            Job,
+            OutputDataset,
+            Run,
+            RunEvent,
+            RunState,
+        )
         from openlineage.client.facet_v2 import error_message_run, job_type_job
         from openlineage.client.uuid import generate_new_uuid
 
@@ -110,7 +107,7 @@ def _start(job_name, tool, describe):
                     message=type(error).__name__, programmingLanguage="python")
             client.emit(RunEvent(
                 eventType=getattr(RunState, state),
-                eventTime=datetime.now(timezone.utc).isoformat(),
+                eventTime=datetime.now(UTC).isoformat(),
                 run=Run(runId=run_id, facets=run_facets),
                 job=job,
                 inputs=[InputDataset(namespace=ns, name=name) for ns, name in inputs],

@@ -1,8 +1,8 @@
 """dlt resource for Open-Meteo hourly weather: API calls and array-to-row reshaping."""
 
 import time
-from datetime import date, datetime, timedelta, timezone
-from typing import Iterator
+from collections.abc import Iterator
+from datetime import UTC, date, datetime, timedelta
 
 import dlt
 import requests
@@ -136,7 +136,7 @@ def rows_from_response(
             "longitude": loc.longitude,
             "observed_at_local": local,
             "utc_offset_seconds": offset,
-            "observed_at": (local_dt - timedelta(seconds=offset)).replace(tzinfo=timezone.utc),
+            "observed_at": (local_dt - timedelta(seconds=offset)).replace(tzinfo=UTC),
         }
         for var in HOURLY_VARIABLES:
             row[var] = hourly[var][i] if var in hourly else None
@@ -160,5 +160,5 @@ def hourly_weather(
     for loc in locations:
         for start, end in chunk_window(window_start, window_end):
             payload = fetch_archive(session, loc, start, end)
-            fetched_at = datetime.now(timezone.utc)
+            fetched_at = datetime.now(UTC)
             yield from rows_from_response(loc, payload, fetched_at, window_start, window_end)

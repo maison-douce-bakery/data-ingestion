@@ -1,5 +1,5 @@
 import json
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
@@ -15,7 +15,7 @@ from open_meteo.source import (
 
 PAYLOAD = json.loads((Path(__file__).parent / "fixtures_archive.json").read_text())
 LOC = load_locations()["HCM_MAIN"]
-FETCHED = datetime(2026, 11, 26, 1, 0, tzinfo=timezone.utc)
+FETCHED = datetime(2026, 11, 26, 1, 0, tzinfo=UTC)
 
 
 def rows():
@@ -45,9 +45,9 @@ def test_nulls_are_kept():
 def test_utc_conversion_across_offset():
     out = rows()
     # 00:00 local (+07:00) is 17:00 UTC the previous day
-    assert out[0]["observed_at"] == datetime(2026, 11, 22, 17, 0, tzinfo=timezone.utc)
-    assert out[1]["observed_at"] == datetime(2026, 11, 22, 18, 0, tzinfo=timezone.utc)
-    assert out[2]["observed_at"] == datetime(2026, 11, 23, 0, 0, tzinfo=timezone.utc)
+    assert out[0]["observed_at"] == datetime(2026, 11, 22, 17, 0, tzinfo=UTC)
+    assert out[1]["observed_at"] == datetime(2026, 11, 22, 18, 0, tzinfo=UTC)
+    assert out[2]["observed_at"] == datetime(2026, 11, 23, 0, 0, tzinfo=UTC)
     assert out[0]["observed_at_local"] == "2026-11-23T00:00"
 
 

@@ -56,9 +56,8 @@ def test_reports_start_and_complete_with_the_dag_run_as_parent(env):
 @pytest.mark.parametrize("error", [ValueError("boom"), SystemExit("the function failed")])
 def test_reports_fail_and_keeps_the_error(env, error):
     client = use(env, FakeClient())
-    with pytest.raises(type(error)):
-        with lineage.lineage_run("open_meteo.load", "DLT", load_datasets):
-            raise error
+    with pytest.raises(type(error)), lineage.lineage_run("open_meteo.load", "DLT", load_datasets):
+        raise error
 
     assert [e.eventType.value for e in client.events] == ["START", "FAIL"]
     assert client.events[-1].run.facets["errorMessage"].message == type(error).__name__
@@ -72,7 +71,7 @@ def test_a_broken_marmot_never_breaks_the_job(env):
     assert done == [True]
 
 
-def test_a_failed_login_never_breaks_the_job(env):
+def test_a_broken_client_setup_never_breaks_the_job(env):
     def refused():
         raise ConnectionError("refused")
 
@@ -83,20 +82,18 @@ def test_a_failed_login_never_breaks_the_job(env):
 
 def test_off_without_marmot_settings(monkeypatch):
     monkeypatch.delenv("MARMOT_URL", raising=False)
-    monkeypatch.delenv("MARMOT_ADMIN_PASSWORD", raising=False)
+    monkeypatch.delenv("MARMOT_API_KEY", raising=False)
     with lineage.lineage_run("open_meteo.load", "DLT", lambda: pytest.fail("datasets must not be read")):
         pass
 
 
-def test_the_http_client_accepts_the_transport_settings(monkeypatch):
-    import io
-    import json
+def test_the_http_client_sends_the_api_key_without_logging_in(monkeypatch):
     import urllib.request
 
     monkeypatch.setenv("MARMOT_URL", "https://marmot.example")
-    monkeypatch.setenv("MARMOT_ADMIN_PASSWORD", "x")
-    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: io.BytesIO(json.dumps({"access_token": "tok"}).encode()))
+    monkeypatch.setenv("MARMOT_API_KEY", "test-key")
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: pytest.fail("no request before the first event"))
 
     transport = lineage._client().transport
     assert transport.url == "https://marmot.example"
-    assert transport.config.auth.get_bearer() == "Bearer tok"
+    assert transport.config.auth.get_bearer() == "Bearer test-key"

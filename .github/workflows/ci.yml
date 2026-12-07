@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  # Runs the unit tests (no network) and builds the Lambda image.
+  # Lints, runs the unit tests (no network) and builds the Lambda image.
   build:
     name: build
     runs-on: ubuntu-24.04-arm
@@ -26,6 +26,8 @@ jobs:
           python-version: "3.12"
 
       - run: pip install -r requirements-dev.txt
+
+      - run: ruff check
 
       - run: pytest
 
