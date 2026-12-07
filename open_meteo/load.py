@@ -13,6 +13,7 @@ from dlt.common.storages.fsspec_filesystem import FileItemDict
 from dlt.sources.filesystem import filesystem
 
 from .config import FILE_GLOB, bucket_url
+from .lineage import lake_dataset, lineage_run, table_dataset
 from .source import COLUMNS
 
 SCHEMA = "raw"
@@ -66,8 +67,9 @@ def run() -> dict:
         destination=destination,
         dataset_name=SCHEMA,
     )
-    info = pipeline.run(rows)
-    info.raise_on_failed_jobs()
+    with lineage_run("open_meteo.load", lambda: ([lake_dataset()], [table_dataset(SCHEMA, TABLE)])):
+        info = pipeline.run(rows)
+        info.raise_on_failed_jobs()
     loaded = pipeline.last_trace.last_normalize_info.row_counts.get(TABLE, 0)
     return {
         "files_read": counter["files"],

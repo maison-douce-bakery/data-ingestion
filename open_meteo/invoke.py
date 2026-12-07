@@ -12,6 +12,8 @@ import sys
 import botocore.session
 from botocore.config import Config
 
+from .lineage import api_dataset, lake_dataset, lineage_run
+
 DEFAULT_FUNCTION = "mdb-prod-ingest-open-meteo"
 DEFAULT_REGION = "ap-southeast-2"
 
@@ -68,7 +70,9 @@ def parse_args(argv=None) -> argparse.Namespace:
 
 def main(argv=None) -> None:
     args = parse_args(argv)
-    payload = invoke(args.function, build_event(args))
+    # The Lambda does the extract; this job is the one that knows the DAG run, so it reports the lineage.
+    with lineage_run("open_meteo.extract", lambda: ([api_dataset()], [lake_dataset()])):
+        payload = invoke(args.function, build_event(args))
     print(json.dumps(payload))
 
 

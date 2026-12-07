@@ -1,3 +1,10 @@
 -r requirements-lambda.txt
 pytest==9.2.0
 iniconfig==2.3.1
+# The lineage tests need the library the Dagu venv installs.
+anyio==4.16.0
+h11==0.16.0
+httpcore2==2.18.0
+httpx2==2.18.0
+openlineage-python==1.55.0
+truststore==0.10.5
