@@ -1,5 +1,5 @@
 # Index digest of public.ecr.aws/lambda/python:3.12 (multi-arch: arm64 + amd64).
-FROM public.ecr.aws/lambda/python:3.12@sha256:457df6a125b2a31ccda8c5d1604a1a8918c8123d8a7dae419a3bb9e2d9ed8a7f
+FROM public.ecr.aws/lambda/python:3.12@sha256:ac81fb445707cc12a7779355c6665683dbe1b52df528b67d87965cce11726fc1
 
 # Lambda's filesystem is read-only except /tmp.
 ENV HOME=/tmp \
